@@ -4,11 +4,11 @@
     "JavaScript": 7602253,
     "CSS": 5979425,
     "Python": 5591203,
-    "Swift": 1226582,
+    "Swift": 1296156,
     "HTML": 939071,
     "PLpgSQL": 230851,
     "Objective-C": 202617,
-    "Shell": 140747,
+    "Shell": 140838,
     "C": 9038,
     "Batchfile": 8498,
     "Dockerfile": 8110,
@@ -18,5 +18,5 @@
     "Procfile": 99,
     "Nix": 51
   },
-  "updatedAt": "2026-11-25T16:40:09.747Z"
+  "updatedAt": "2026-11-26T16:13:49.430Z"
 }
