@@ -322,6 +322,10 @@ body {
     border-radius: 0 4px 0 0;
 }
 
+.sql-table--projects th:last-child {
+    width: 24%;
+}
+
 .sql-table td {
     text-align: left;
     padding: 0.65rem 0.75rem;
