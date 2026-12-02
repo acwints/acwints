@@ -5,14 +5,13 @@ const QUERIES = [
     {
         sql: 'SELECT * FROM users;',
         name: 'About',
-        title: 'ABOUT',
-        chartType: 'user',
-        displayFormat: 'vertical'
+        title: 'About',
+        chartType: null
     },
     {
         sql: 'SELECT * FROM experience WHERE user_id = 1 ORDER BY start_date DESC;',
         name: 'Experience',
-        title: 'EXPERIENCE',
+        title: 'Experience',
         chartType: 'experience',
         actualSql: 'SELECT company, role, start_date, end_date FROM experience WHERE user_id = 1 ORDER BY start_date DESC;',
         displayFormat: 'table'
@@ -20,7 +19,7 @@ const QUERIES = [
     {
         sql: 'SELECT * FROM education WHERE user_id = 1;',
         name: 'Education',
-        title: 'EDUCATION',
+        title: 'Education',
         chartType: 'education',
         actualSql: 'SELECT school, degree, year FROM education WHERE user_id = 1;',
         displayFormat: 'table'
@@ -28,7 +27,7 @@ const QUERIES = [
     {
         sql: 'SELECT * FROM projects WHERE user_id = 1;',
         name: 'Projects',
-        title: 'PROJECTS',
+        title: 'Projects',
         chartType: null,
         actualSql: 'SELECT name, description, url FROM projects WHERE user_id = 1;',
         displayFormat: 'table'
@@ -36,7 +35,7 @@ const QUERIES = [
     {
         sql: 'SELECT * FROM skills WHERE user_id = 1;',
         name: 'Skills',
-        title: 'SKILLS',
+        title: 'Skills',
         chartType: null,
         actualSql: 'SELECT category, name FROM skills WHERE user_id = 1 ORDER BY category;',
         displayFormat: 'pivot'
@@ -44,14 +43,14 @@ const QUERIES = [
     {
         sql: 'SELECT * FROM code_activity WHERE user_id = 1 ORDER BY week_start DESC;',
         name: 'Code',
-        title: 'CODE',
+        title: 'Code',
         chartType: null,
         displayFormat: 'code'
     },
     {
         sql: 'SELECT * FROM social_links WHERE user_id = 1;',
         name: 'Connect',
-        title: 'CONNECT',
+        title: 'Connect',
         chartType: null,
         actualSql: 'SELECT platform, url FROM social_links WHERE user_id = 1;',
         displayFormat: 'table'
@@ -59,107 +58,145 @@ const QUERIES = [
 ];
 
 let selectedIndex = 0;
-let dbReady = false;
 let currentChart = null;
+let databasePromise;
+let chartPromise;
+let sectionVersion = 0;
 
-// DOM elements
 const queryList = document.getElementById('query-list');
+const resultsArea = document.getElementById('results-area');
 const resultsPlaceholder = document.getElementById('results-placeholder');
 const resultsContent = document.getElementById('results-content');
+const profile = document.getElementById('profile');
+const featuredProjects = document.getElementById('featured-projects');
 const chartCanvas = document.getElementById('main-chart');
 const chartArea = document.getElementById('chart-area');
 
-// Initialize
-async function init() {
-    renderQueryList();
-    showLoading();
-    try {
-        await initDatabase();
-        dbReady = true;
-        hideLoading();
-        updateSelection();
-    } catch (error) {
-        showError('Failed to initialize database: ' + error.message);
-    }
+function loadScript(url) {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = url;
+        script.onload = resolve;
+        script.onerror = () => {
+            script.remove();
+            reject(new Error('Script could not be loaded.'));
+        };
+        document.head.appendChild(script);
+    });
 }
 
-function showLoading() {
-    resultsPlaceholder.innerHTML = '<span class="loading">Initializing database...</span>';
+function loadDatabase() {
+    databasePromise ??= (typeof initSqlJs === 'function'
+        ? Promise.resolve()
+        : loadScript('https://sql.js.org/dist/sql-wasm.js'))
+        .then(initDatabase)
+        .catch(error => {
+            databasePromise = undefined;
+            throw error;
+        });
+    return databasePromise;
 }
 
-function hideLoading() {
-    resultsPlaceholder.innerHTML = '<span class="comment">-- Select a query and press Enter</span>';
+function setStatus(message) {
+    resultsPlaceholder.textContent = message;
+    resultsPlaceholder.hidden = !message;
 }
 
-function showError(message) {
-    resultsPlaceholder.innerHTML = `<span style="color: #ff6b6b;">${message}</span>`;
-}
-
-// Render the query list
 function renderQueryList() {
-    queryList.innerHTML = '';
-    QUERIES.forEach((query, index) => {
-        const item = document.createElement('div');
+    QUERIES.forEach(query => {
+        const item = document.createElement('a');
         item.className = 'query-item';
-        item.dataset.index = index;
+        item.href = '#' + query.name.toLowerCase();
+        item.setAttribute('aria-label', query.name);
+        item.setAttribute('aria-controls', 'results-area');
         item.innerHTML = `
-            <div class="query-main">
-                <span class="query-number">${index + 1}.</span>
+            <span class="query-main">
                 <span class="query-name">${query.name}</span>
-            </div>
-            <div class="query-sql">${query.sql}</div>
+            </span>
+            <code class="query-sql">${query.sql}</code>
         `;
-        item.addEventListener('click', () => {
-            selectedIndex = index;
-            updateSelection();
-            executeQuery();
+        item.addEventListener('click', event => {
+            if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey &&
+                !event.altKey && location.hash === item.hash) {
+                event.preventDefault();
+                void renderSelection(true);
+            }
         });
         queryList.appendChild(item);
     });
 }
 
-// Update visual selection
-function updateSelection() {
-    const items = queryList.querySelectorAll('.query-item');
-    items.forEach((item, index) => {
-        item.classList.toggle('selected', index === selectedIndex);
-    });
-
-    // Scroll selected into view
-    items[selectedIndex]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+function renderFeaturedProjects() {
+    const list = document.getElementById('featured-list');
+    for (const project of PORTFOLIO_DATA.projects.filter(entry => entry.icon)) {
+        const item = document.createElement('article');
+        item.className = 'featured-project';
+        const icon = document.createElement('img');
+        icon.src = project.icon;
+        icon.alt = '';
+        icon.width = 40;
+        icon.height = 40;
+        const details = document.createElement('div');
+        const name = document.createElement('a');
+        name.href = project.url;
+        name.textContent = project.name;
+        const description = document.createElement('p');
+        description.textContent = project.description;
+        details.append(name, description);
+        item.append(icon, details);
+        list.appendChild(item);
+    }
 }
 
-// Execute the selected query
-async function executeQuery() {
-    if (!dbReady) return;
-
+async function renderSelection(resetScroll = false) {
+    const version = ++sectionVersion;
+    const hash = location.hash.slice(1).toLowerCase();
+    selectedIndex = Math.max(0, QUERIES.findIndex(query => query.name.toLowerCase() === hash));
     const query = QUERIES[selectedIndex];
+    [...queryList.children].forEach((item, index) => {
+        if (index === selectedIndex) item.setAttribute('aria-current', 'location');
+        else item.removeAttribute('aria-current');
+    });
 
-    // Hide placeholder, show results
-    resultsPlaceholder.style.display = 'none';
-    resultsContent.classList.add('active');
+    if (resetScroll) {
+        resultsArea.scrollTop = 0;
+        window.scrollTo(0, 0);
+    }
 
-    // Clear and add new results
-    resultsContent.innerHTML = '';
-
+    resultsContent.replaceChildren();
+    profile.hidden = query.name !== 'About';
+    featuredProjects.hidden = profile.hidden;
+    updateChart(null);
+    setStatus('');
+    if (query.name === 'About') return;
     if (query.displayFormat === 'code') {
-        updateChart(query.chartType);
         await renderCodeSection();
         return;
     }
 
-    const sqlToRun = query.actualSql || query.sql;
-    const results = executeQuerySQL(sqlToRun);
-
-    if (results.error) {
-        resultsContent.innerHTML = `<div style="color: #ff6b6b;">Error: ${results.error}</div>`;
-    } else {
-        const table = formatResults(results, query.title, query.displayFormat);
-        resultsContent.appendChild(table);
+    setStatus('Loading ' + query.name.toLowerCase() + '…');
+    try {
+        await loadDatabase();
+        if (version !== sectionVersion) return;
+        const results = executeQuerySQL(query.actualSql || query.sql);
+        if (results.error) throw new Error(results.error);
+        resultsContent.appendChild(formatResults(results, query.title, query.displayFormat));
+        setStatus('');
+    } catch {
+        if (version === sectionVersion) setStatus('Couldn’t load this section. Select it again to retry.');
+        return;
     }
 
-    // Update chart
-    updateChart(query.chartType);
+    if (query.chartType === 'experience') {
+        chartPromise ??= loadScript('https://cdn.jsdelivr.net/npm/chart.js');
+        try {
+            await chartPromise;
+        } catch {
+            chartPromise = undefined;
+            return;
+        }
+    }
+    if (version === sectionVersion) updateChart(query.chartType);
 }
 
 // Execute SQL (renamed to avoid conflict with db.js)
@@ -184,7 +221,7 @@ function formatResults(results, title, displayFormat) {
     container.className = 'results-table';
 
     // Add title
-    const titleEl = document.createElement('div');
+    const titleEl = document.createElement('h1');
     titleEl.className = 'results-table-title';
     titleEl.textContent = title;
     container.appendChild(titleEl);
@@ -200,14 +237,19 @@ function formatResults(results, title, displayFormat) {
     if (displayFormat === 'table') {
         // Traditional table format
         const table = document.createElement('table');
-        table.className = 'sql-table';
+        table.className = 'sql-table sql-table--' + title.toLowerCase();
+        table.setAttribute('role', 'table');
 
         // Header row
         const thead = document.createElement('thead');
+        thead.setAttribute('role', 'rowgroup');
         const headerRow = document.createElement('tr');
+        headerRow.setAttribute('role', 'row');
         columns.forEach(col => {
             const th = document.createElement('th');
-            th.textContent = col;
+            th.textContent = col.replaceAll('_', ' ');
+            th.scope = 'col';
+            th.setAttribute('role', 'columnheader');
             headerRow.appendChild(th);
         });
         thead.appendChild(headerRow);
@@ -215,18 +257,37 @@ function formatResults(results, title, displayFormat) {
 
         // Data rows
         const tbody = document.createElement('tbody');
-        values.forEach((row, rowIndex) => {
+        tbody.setAttribute('role', 'rowgroup');
+        values.forEach(row => {
             const tr = document.createElement('tr');
-            tr.style.animationDelay = `${rowIndex * 0.03}s`;
-            row.forEach(cell => {
+            tr.setAttribute('role', 'row');
+            const projectIcon = title === 'Projects' &&
+                PORTFOLIO_DATA.projects.find(project => project.name === row[0])?.icon;
+            row.forEach((cell, index) => {
                 const td = document.createElement('td');
-                const cellStr = String(cell || '');
-                if (cellStr.startsWith('http')) {
-                    td.innerHTML = `<a href="${cellStr}" target="_blank" rel="noopener">${cellStr}</a>`;
-                } else {
-                    td.textContent = cellStr;
+                td.setAttribute('role', 'cell');
+                td.dataset.column = columns[index];
+                if (projectIcon && index === 0) {
+                    const icon = document.createElement('img');
+                    icon.className = 'project-icon';
+                    icon.src = projectIcon;
+                    icon.alt = '';
+                    icon.width = 36;
+                    icon.height = 36;
+                    td.appendChild(icon);
                 }
-                td.appendChild(document.createTextNode(''));
+                const value = String(cell ?? '');
+                if (value.startsWith('https://')) {
+                    const link = document.createElement('a');
+                    link.href = value;
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    const url = new URL(value);
+                    link.textContent = url.hostname.replace(/^www\./, '') + url.pathname.replace(/\/$/, '');
+                    td.appendChild(link);
+                } else {
+                    td.append(value);
+                }
                 tr.appendChild(td);
             });
             tbody.appendChild(tr);
@@ -254,11 +315,9 @@ function formatResults(results, title, displayFormat) {
         pivotContainer.className = 'pivot-table';
         pivotContainer.style.cssText = 'display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1.5rem;';
 
-        Object.keys(categories).forEach((category, catIndex) => {
+        Object.keys(categories).forEach(category => {
             const categoryCol = document.createElement('div');
             categoryCol.className = 'pivot-column';
-            categoryCol.style.cssText = 'animation: recordFadeIn 0.3s ease-out forwards; opacity: 0;';
-            categoryCol.style.animationDelay = `${catIndex * 0.05}s`;
 
             const categoryHeader = document.createElement('div');
             categoryHeader.className = 'pivot-header';
@@ -278,40 +337,6 @@ function formatResults(results, title, displayFormat) {
         });
 
         container.appendChild(pivotContainer);
-    } else {
-        // Vertical key-value format (for About/single record)
-        values.forEach((row, rowIndex) => {
-            const recordEl = document.createElement('div');
-            recordEl.className = 'result-record';
-            recordEl.style.animationDelay = `${rowIndex * 0.05}s`;
-
-            row.forEach((cell, colIndex) => {
-                const rowEl = document.createElement('div');
-                rowEl.className = 'result-row';
-
-                const keyEl = document.createElement('span');
-                keyEl.className = 'result-key';
-                keyEl.textContent = columns[colIndex];
-
-                const valueEl = document.createElement('span');
-                valueEl.className = 'result-value';
-
-                const cellStr = String(cell || '');
-
-                // Make URLs clickable
-                if (cellStr.startsWith('http')) {
-                    valueEl.innerHTML = `<a href="${cellStr}" target="_blank" rel="noopener">${cellStr}</a>`;
-                } else {
-                    valueEl.textContent = cellStr;
-                }
-
-                rowEl.appendChild(keyEl);
-                rowEl.appendChild(valueEl);
-                recordEl.appendChild(rowEl);
-            });
-
-            container.appendChild(recordEl);
-        });
     }
 
     // Row count
@@ -378,7 +403,7 @@ async function renderCodeSection() {
     const container = document.createElement('div');
     container.className = 'results-table code-section';
     container.innerHTML = `
-        <div class="results-table-title">CODE</div>
+        <h1 class="results-table-title">Code</h1>
         <div class="code-header">
             <div class="code-header-copy">GitHub contribution activity</div>
             <a href="${githubUrl}" target="_blank" rel="noopener" class="code-github-link">View GitHub</a>
@@ -398,9 +423,9 @@ async function renderCodeSection() {
         if (!res.ok) throw new Error(res.status);
         const data = await res.json();
         const html = buildLanguagesHtml(data.languages);
-        wrap.innerHTML = html || '<div class="code-muted">No language data yet. Run the Update GitHub stats workflow.</div>';
+        wrap.innerHTML = html || '<div class="code-muted">No language data yet.</div>';
     } catch {
-        wrap.innerHTML = '<div class="code-muted">Languages unavailable (github-stats.json not found or workflow not run).</div>';
+        wrap.innerHTML = '<div class="code-muted">Language data unavailable.</div>';
     }
 }
 
@@ -419,11 +444,6 @@ function updateChart(chartType) {
     if (logosContainer) {
         logosContainer.style.display = 'none';
     }
-    const userPhotoContainer = document.getElementById('user-photo');
-    if (userPhotoContainer) {
-        userPhotoContainer.style.display = 'none';
-    }
-
     if (!chartType) {
         chartCanvas.style.display = 'none';
         chartArea.classList.add('is-hidden');
@@ -569,6 +589,7 @@ function updateChart(chartType) {
                 responsive: true,
                 maintainAspectRatio: false,
                 indexAxis: 'y',
+                animation: false,
                 plugins: {
                     legend: {
                         display: true,
@@ -622,26 +643,6 @@ function updateChart(chartType) {
                 categoryPercentage: 0.9
             }
         });
-    } else if (chartType === 'user') {
-        // Display user photo
-        chartCanvas.style.display = 'none';
-        const chartArea = document.getElementById('chart-area');
-
-        let userPhotoContainer = document.getElementById('user-photo');
-        if (!userPhotoContainer) {
-            userPhotoContainer = document.createElement('div');
-            userPhotoContainer.id = 'user-photo';
-            userPhotoContainer.style.cssText = 'display: flex; justify-content: center; align-items: center; height: 100%;';
-            chartArea.appendChild(userPhotoContainer);
-        }
-        userPhotoContainer.style.display = 'flex';
-        userPhotoContainer.innerHTML = '';
-
-        const img = document.createElement('img');
-        img.src = 'andrew.jpeg';
-        img.alt = 'Andrew Winter';
-        img.style.cssText = 'height: 100%; max-height: 180px; width: auto; object-fit: contain; border-radius: 8px;';
-        userPhotoContainer.appendChild(img);
     } else if (chartType === 'education') {
         // Display education logos instead of a chart
         chartCanvas.style.display = 'none';
@@ -652,7 +653,7 @@ function updateChart(chartType) {
         if (!logosContainer) {
             logosContainer = document.createElement('div');
             logosContainer.id = 'education-logos';
-            logosContainer.style.cssText = 'display: flex; justify-content: center; align-items: center; gap: 3rem; height: 100%;';
+            logosContainer.className = 'education-logos';
             chartArea.appendChild(logosContainer);
         }
         logosContainer.style.display = 'flex';
@@ -660,16 +661,16 @@ function updateChart(chartType) {
 
         PORTFOLIO_DATA.education.forEach(edu => {
             const logoWrapper = document.createElement('div');
-            logoWrapper.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 0.5rem;';
+            logoWrapper.className = 'education-logo';
 
             const img = document.createElement('img');
             img.src = edu.logo;
             img.alt = edu.school;
-            img.style.cssText = 'height: 80px; width: auto; object-fit: contain; border: 1px solid #e9ecef; border-radius: 8px; padding: 8px;';
+            img.className = 'education-logo-image';
 
             const label = document.createElement('span');
             label.textContent = edu.year;
-            label.style.cssText = 'font-size: 0.75rem; color: #6c757d; font-family: var(--font-mono);';
+            label.className = 'education-logo-year';
 
             logoWrapper.appendChild(img);
             logoWrapper.appendChild(label);
@@ -678,21 +679,18 @@ function updateChart(chartType) {
     }
 }
 
-// Keyboard navigation
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        selectedIndex = Math.max(0, selectedIndex - 1);
-        updateSelection();
-    } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        selectedIndex = Math.min(QUERIES.length - 1, selectedIndex + 1);
-        updateSelection();
-    } else if (e.key === 'Enter') {
-        e.preventDefault();
-        executeQuery();
-    }
+// Arrow shortcuts apply only while a query has focus.
+queryList.addEventListener('keydown', event => {
+    const directions = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
+    if (!(event.key in directions)) return;
+    const links = [...queryList.children];
+    const index = links.indexOf(event.target);
+    if (index < 0) return;
+    event.preventDefault();
+    links[Math.max(0, Math.min(links.length - 1, index + directions[event.key]))].focus();
 });
 
-// Start
-init();
+window.addEventListener('hashchange', () => void renderSelection(true));
+renderQueryList();
+renderFeaturedProjects();
+void renderSelection();

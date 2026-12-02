@@ -135,14 +135,16 @@ const PORTFOLIO_DATA = {
             id: 8,
             user_id: 1,
             name: 'Chalk',
-            description: 'Screen recording and annotation',
+            description: 'Record your screen and microphone, and draw on the video as you talk.',
+            icon: 'images/chalk.webp',
             url: 'https://github.com/acwints/chalk'
         },
         {
             id: 9,
             user_id: 1,
             name: 'Prefill',
-            description: 'Context-aware typing suggestions for macOS',
+            description: 'Suggests text in the active macOS field, from a name in a form to a reply in Slack.',
+            icon: 'images/prefill.webp',
             url: 'https://github.com/acwints/prefill'
         },
         {
