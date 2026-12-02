@@ -499,8 +499,8 @@ function updateChart(chartType) {
         PORTFOLIO_DATA.experience.forEach(e => {
             const start = new Date(e.start_date);
             const end = e.end_date === 'Present' ? new Date() : new Date(e.end_date);
-            const startDecimal = start.getFullYear() + (start.getMonth() / 12);
-            const endDecimal = end.getFullYear() + (end.getMonth() / 12);
+            const startDecimal = start.getUTCFullYear() + (start.getUTCMonth() / 12);
+            const endDecimal = end.getUTCFullYear() + (end.getUTCMonth() / 12);
 
             if (experiencesByCompany[e.company]) {
                 // Extend existing entry to cover full range

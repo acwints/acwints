@@ -15,12 +15,21 @@ const PORTFOLIO_DATA = {
 
     experience: [
         {
+            id: 9,
+            user_id: 1,
+            company: 'Won',
+            role: 'AI Services Practice Lead',
+            start_date: '2026-07',
+            end_date: 'Present',
+            description: 'AI services'
+        },
+        {
             id: 1,
             user_id: 1,
             company: 'True Classic',
             role: 'Director, CX & AI/Automations',
             start_date: '2025-01',
-            end_date: 'Present',
+            end_date: '2026-07',
             description: 'Ecommerce'
         },
         {
@@ -116,18 +125,53 @@ const PORTFOLIO_DATA = {
             url: 'https://suppstack.app'
         },
         {
-            id: 6,
-            user_id: 1,
-            name: 'FairwayToGreen',
-            description: 'Client Website',
-            url: 'https://fairwaytogreen.vercel.app/'
-        },
-        {
             id: 7,
             user_id: 1,
             name: 'College Sports Co',
             description: 'Client Website',
             url: 'https://collegesportsco.com'
+        },
+        {
+            id: 8,
+            user_id: 1,
+            name: 'Chalk',
+            description: 'Screen recording and annotation',
+            url: 'https://github.com/acwints/chalk'
+        },
+        {
+            id: 9,
+            user_id: 1,
+            name: 'Prefill',
+            description: 'Context-aware typing suggestions for macOS',
+            url: 'https://github.com/acwints/prefill'
+        },
+        {
+            id: 10,
+            user_id: 1,
+            name: 'BrandStack',
+            description: 'Gmail shopping and receipt organizer',
+            url: 'https://www.brandstack.org/'
+        },
+        {
+            id: 11,
+            user_id: 1,
+            name: 'Digest',
+            description: 'A front page for bookmarks and recommendations',
+            url: 'https://mydgst.com/'
+        },
+        {
+            id: 12,
+            user_id: 1,
+            name: 'Loccal',
+            description: 'Find when you and friends will be in the same city',
+            url: 'https://loccal-web.vercel.app/'
+        },
+        {
+            id: 13,
+            user_id: 1,
+            name: 'Chartsuno',
+            description: 'Editable charts from data, screenshots, and prompts',
+            url: 'https://www.chartsuno.com/'
         }
     ],
 
