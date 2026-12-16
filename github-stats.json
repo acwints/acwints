@@ -1,11 +1,11 @@
 {
   "languages": {
     "TypeScript": 21750570,
-    "JavaScript": 8442799,
-    "CSS": 6180120,
+    "JavaScript": 8629246,
+    "CSS": 6209007,
     "Python": 5785815,
-    "Swift": 2529645,
-    "HTML": 981603,
+    "Swift": 2528949,
+    "HTML": 981666,
     "PLpgSQL": 257128,
     "Objective-C": 202617,
     "Shell": 178757,
@@ -19,5 +19,5 @@
     "Procfile": 99,
     "Nix": 51
   },
-  "updatedAt": "2026-12-15T00:13:52.206Z"
+  "updatedAt": "2026-12-16T01:49:58.108Z"
 }
