@@ -1,14 +1,14 @@
 {
   "languages": {
-    "TypeScript": 22682353,
-    "JavaScript": 8923717,
-    "CSS": 6259236,
-    "Python": 5872715,
-    "Swift": 3285426,
-    "HTML": 1048308,
+    "TypeScript": 23041227,
+    "JavaScript": 8891860,
+    "CSS": 6263801,
+    "Python": 5890715,
+    "Swift": 3289516,
+    "HTML": 1072298,
     "PLpgSQL": 267249,
     "Objective-C": 202617,
-    "Shell": 182641,
+    "Shell": 182945,
     "C#": 32700,
     "Dockerfile": 9230,
     "C": 9038,
@@ -19,5 +19,5 @@
     "Procfile": 99,
     "Nix": 51
   },
-  "updatedAt": "2026-12-28T15:24:01.931Z"
+  "updatedAt": "2026-12-29T14:26:02.409Z"
 }
